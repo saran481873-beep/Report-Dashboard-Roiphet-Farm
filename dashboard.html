@@ -1833,7 +1833,20 @@ async function pageFinancial(){
   const chart1=`<div class="card"><h3><span class="dot"></span>รายได้และกำไรรายเดือน · ${areaTag} (ล้านบาท) และปริมาณผลผลิต (ตัน)</h3><div class="hint">คลิกปุ่มด้านล่างเพื่อแสดงตัวเลขรายเดือน</div><canvas id="finChart1"></canvas><div style="text-align:center;margin-top:12px"><span class="chip" style="background:#0d9488;color:#fff;border:none" onclick="finTable()">▾ แสดงตัวเลขรายเดือน</span></div></div>`;
   const chart3=`<div class="card"><h3><span class="dot"></span>การวิเคราะห์จุดคุ้มทุน — ราคาขายเทียบต้นทุนการผลิต ต่อกิโลกรัม (รายเดือน) · ${areaTag}</h3><div class="hint">พื้นที่สีเขียว = มีกำไรต่อกิโลกรัม · พื้นที่สีแดง = ขาดทุนต่อกิโลกรัม</div><canvas id="finBE"></canvas></div>`;
   window.__finData={labels:labels,Weight:fd.Weight,Sales:fd.Sales.map(v=>v/MB),Gross:fd.Gross.map(v=>v/MB),Net:fd.Net.map(v=>v/MB)};
-  el('app').innerHTML=kpis+row1+plCard+chart1+chart3;
+  const absA=a=>(a||[]).map(v=>Math.abs(v||0));
+  const CMP=[
+    {k:'Feed',n:'อาหาร',g:0,s:absA(fd.comp.Feed)},{k:'Prob',n:'โปรไบโอติก',g:0,s:absA(fd.comp.Prob)},{k:'Seed',n:'ลูกกุ้ง (พันธุ์)',g:0,s:absA(fd.comp.Seed)},
+    {k:'Energy',n:'พลังงาน',g:1,s:absA(fd.comp.Energy)},{k:'Other',n:'อื่น ๆ',g:1,s:absA(fd.comp.Other)},{k:'Prepare',n:'เตรียมบ่อ',g:1,s:absA(fd.comp.Prepare)},{k:'Maint',n:'ซ่อมบำรุง',g:1,s:absA(fd.comp.Maint)},
+    {k:'Wage',n:'ค่าแรง',g:2,s:absA(fd.comp.Wage)},{k:'Deprec',n:'ค่าเสื่อมราคา',g:2,s:absA(fd.comp.Deprec)},{k:'Rent',n:'ค่าเช่า',g:2,s:absA(fd.comp.Rent)},
+    {k:'AD',n:'ค่าบริหาร',g:3,s:absA(fd.AdminM)},{k:'IT',n:'ดอกเบี้ยจ่าย',g:3,s:absA(fd.IntM)}];
+  window.__finComp={labels:labels,midxs:midxs,W:fd.Weight,comps:CMP,CG:[P.teal,P.sky,P.amber,P.viol],GN:['ต้นทุนทางตรง','ต้นทุนผันแปร','ต้นทุนคงที่','บริหารและดอกเบี้ย']};
+  if(!window.__finCU) window.__finCU='m';
+  window.__finSel=null;
+  const compSec=`<div class="card"><h3><span class="dot"></span>ค่าใช้จ่ายราย Component · ${areaTag} · ${periodTag}</h3><div class="hint">จัดอันดับตามองค์ประกอบต้นทุน · คลิกแท่งเพื่อดูแนวโน้มรายเดือนของรายการนั้น</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px"><span class="hint" style="margin:0">หน่วยแสดงผล</span><span id="finCU" style="display:flex;gap:8px;flex-wrap:wrap"></span></div><div id="finCLeg" class="hint" style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0"></div><div style="position:relative;height:440px"><canvas id="finCRank"></canvas></div></div>
+    <div class="card"><h3><span class="dot"></span><span id="finCTTl">แนวโน้มต้นทุนรายเดือน</span></h3><div class="hint" id="finCTHint"></div><div style="position:relative;height:320px"><canvas id="finCTrend"></canvas></div></div>
+    <div class="tablecard"><h3><span class="dot"></span>ตารางความร้อนรายเดือน ราย Component (บาท/กก.)</h3><div class="hint">สีเข้ม = สูงเมื่อเทียบกับเดือนอื่นของรายการเดียวกัน · "–" = ยังไม่มีข้อมูล</div><div id="finCHeat" style="overflow-x:auto"></div></div>`;
+  el('app').innerHTML=kpis+row1+plCard+chart1+chart3+compSec;
+  window.finCompDraw();
   // waterfall
   const cw=el('finWF'); if(cw){ const g=mG, ad=mG+mAD, en=mN; charts.push(new Chart(cw,{type:'bar',data:{labels:['รายได้จากการขาย','ต้นทุนการผลิต','กำไรขั้นต้น','ค่าใช้จ่ายบริหาร','ดอกเบี้ยจ่าย','กำไร (ขาดทุน) สุทธิ'],datasets:[{data:[[0,mS],[g,mS],[0,g],[ad,g],[en,ad],[Math.min(0,mN),Math.max(0,mN)]],backgroundColor:[P.teal,P.rose,P.emer,P.rose,P.amber,mN>=0?P.emer:P.rose],borderRadius:5,borderSkipped:false}]},options:{layout:{padding:{top:24}},plugins:{legend:{display:false},datalabels:{display:true,anchor:'end',align:'top',color:'#334155',font:{weight:'700',size:11},formatter:v=>fmt(Math.abs(v[1]-v[0]),1)},tooltip:{callbacks:{label:c=>fmt(Math.abs(c.raw[1]-c.raw[0]),2)+' ล้านบาท'}}},scales:{y:{grid:{color:'#eef2f4'},title:{display:true,text:'ล้านบาท'}},x:{grid:{display:false},ticks:{font:{size:11}}}}}})); }
   // doughnut
@@ -1852,6 +1865,46 @@ async function pageFinancial(){
   ]},options:{interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{usePointStyle:true,pointStyle:'circle',boxWidth:8,font:{size:13}}}},scales:{y:{grid:{color:'#eef2f4'},title:{display:true,text:'บาท/กก.'}},x:{grid:{display:false}}}}})); }
   decorateWidgets('financial');
 }
+window.finCompUnit=function(u){ window.__finCU=u; window.finCompDraw(); };
+window.finCompDraw=function(){
+  const X=window.__finComp; if(!X||!el('finCRank')) return;
+  const u=window.__finCU||'m', sel=window.__finSel, CG=X.CG, comps=X.comps, n=X.labels.length;
+  const pS=c=>X.midxs.reduce((s,x)=>s+(c.s[x]||0),0);
+  const Wp=X.midxs.reduce((s,x)=>s+(X.W[x]||0),0);
+  const TOT=comps.reduce((s,c)=>s+pS(c),0);
+  const uTxt=u==='m'?'ล้านบาท':(u==='k'?'บาท/กก.':'% ของต้นทุนรวม');
+  const fv=v=>u==='m'?fmt(v,2):(u==='k'?fmt(v,1):fmt(v,1)+'%');
+  const tv=c=>u==='m'?pS(c)/1000:(u==='k'?(Wp?pS(c)/Wp:0):(TOT?pS(c)/TOT*100:0));
+  // unit chips + legend
+  el('finCU').innerHTML=[['m','ล้านบาท'],['k','บาท/กก.'],['p','% ของต้นทุนรวม']].map(a=>`<span class="chip" style="${u===a[0]?'background:#0d9488;color:#fff;border:none':''}" onclick="finCompUnit('${a[0]}')">${a[1]}</span>`).join('');
+  el('finCLeg').innerHTML=X.GN.map((g,i)=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${CG[i]};margin-right:5px;vertical-align:-1px"></i>${g}</span>`).join('')+`<span style="margin-left:auto">ต้นทุนรวม ${fmt(TOT/1000,2)} ล้านบาท${Wp?' · '+fmt(TOT/Wp,0)+' บาท/กก.':''}</span>`;
+  // destroy old
+  (window.__finCh||[]).forEach(ch=>{ try{ch.destroy();}catch(e){} const i=charts.indexOf(ch); if(i>=0)charts.splice(i,1); });
+  window.__finCh=[];
+  // 1) ranking
+  const rows=comps.slice().sort((a,b)=>pS(b)-pS(a));
+  const rk=new Chart(el('finCRank'),{type:'bar',data:{labels:rows.map(c=>c.n),datasets:[{data:rows.map(tv),backgroundColor:rows.map(c=>sel&&sel!==c.k?CG[c.g]+'55':CG[c.g]),borderRadius:5,borderSkipped:false}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:70}},onClick:(e,els)=>{ if(els&&els.length){ const k=rows[els[0].index].k; window.__finSel=(window.__finSel===k?null:k); window.finCompDraw(); } },onHover:(e,els)=>{ e.native.target.style.cursor=els&&els.length?'pointer':'default'; },plugins:{legend:{display:false},datalabels:{display:true,anchor:'end',align:'end',color:'#334155',font:{weight:'700',size:11},formatter:(v,ctx)=>fv(v)+'  ('+fmt(TOT?pS(rows[ctx.dataIndex])/TOT*100:0,0)+'%)'},tooltip:{callbacks:{label:c=>fv(c.raw)+' '+uTxt}}},scales:{x:{grid:{color:'#eef2f4'},title:{display:true,text:uTxt}},y:{grid:{display:false},ticks:{font:{size:12}}}}}});
+  window.__finCh.push(rk); charts.push(rk);
+  // 2) monthly trend
+  const mTot=X.labels.map((_,x)=>comps.reduce((s,c)=>s+(c.s[x]||0),0));
+  const has=x=>mTot[x]>0&&(u!=='k'||(X.W[x]||0)>0);
+  const val=(c,x)=>!has(x)?null:(u==='m'?c.s[x]/1000:(u==='k'?c.s[x]/X.W[x]:c.s[x]/mTot[x]*100));
+  const sc=comps.filter(c=>c.k===sel)[0];
+  let ds;
+  if(sc){ ds=[{label:sc.n,data:X.labels.map((_,x)=>val(sc,x)),backgroundColor:CG[sc.g],borderRadius:5,barPercentage:.7}]; }
+  else { ds=X.GN.map((g,gi)=>({label:g,data:X.labels.map((_,x)=>has(x)?comps.filter(c=>c.g===gi).reduce((s,c)=>s+val(c,x),0):null),backgroundColor:CG[gi],borderRadius:gi===3?5:0,barPercentage:.7})); }
+  el('finCTTl').textContent=(sc?sc.n:'แนวโน้มต้นทุนรายเดือนแยกตามกลุ่ม')+' · '+(u==='p'?'% ของต้นทุนเดือนนั้น':uTxt);
+  el('finCTHint').textContent=sc?'แสดงเฉพาะรายการที่เลือก · คลิกแท่งในอันดับอีกครั้งเพื่อดูทุกกลุ่ม':'ซ้อนตามกลุ่มต้นทุน · เลือกรายการจากอันดับด้านบนเพื่อดูรายตัว';
+  const tr=new Chart(el('finCTrend'),{type:'bar',data:{labels:X.labels,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:!sc,labels:{usePointStyle:true,pointStyle:'circle',boxWidth:8,font:{size:12}}},datalabels:{display:!!sc,anchor:'end',align:'top',color:'#334155',font:{weight:'700',size:10},formatter:v=>v==null?'':fv(v)},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'–':fv(c.raw))}}},scales:{x:{stacked:!sc,grid:{display:false}},y:{stacked:!sc,grid:{color:'#eef2f4'},title:{display:true,text:u==='p'?'%':uTxt}}}}});
+  window.__finCh.push(tr); charts.push(tr);
+  // 3) heat table (baht/kg)
+  let h='<table class="dtable"><thead><tr><th class="l" style="text-align:left">รายการ</th>'+X.labels.map(l=>`<th style="text-align:right">${l}</th>`).join('')+'<th style="text-align:right">ช่วงที่เลือก</th></tr></thead><tbody>';
+  const kg=(c,x)=>(X.W[x]||0)>0&&mTot[x]>0?c.s[x]/X.W[x]:null;
+  comps.slice().sort((a,b)=>pS(b)-pS(a)).forEach(c=>{ const vs=X.labels.map((_,x)=>kg(c,x)); const mx=Math.max.apply(null,vs.map(v=>v||0))||1;
+    h+=`<tr><td class="l" style="text-align:left;white-space:nowrap"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CG[c.g]};margin-right:6px"></i>${c.n}</td>`+vs.map(v=>v==null?'<td style="text-align:right;color:#94a3b8">–</td>':`<td style="text-align:right;background:rgba(244,63,94,${(v/mx*.5).toFixed(2)})">${fmt(v,0)}</td>`).join('')+`<td style="text-align:right;font-weight:800">${Wp?fmt(pS(c)/Wp,0):'–'}</td></tr>`; });
+  h+='<tr style="font-weight:800;border-top:2px solid #0d9488;background:#f0fdfa"><td class="l" style="text-align:left">รวมต้นทุน</td>'+X.labels.map((_,x)=>`<td style="text-align:right">${(X.W[x]||0)>0&&mTot[x]>0?fmt(mTot[x]/X.W[x],0):'–'}</td>`).join('')+`<td style="text-align:right">${Wp?fmt(TOT/Wp,0):'–'}</td></tr></tbody></table>`;
+  el('finCHeat').innerHTML=h;
+};
 window.finTable=function(){ const d=window.__finData; let h='<div class="hint" style="margin-bottom:8px">หน่วยเงิน: ล้านบาท · ปริมาณผลผลิต: ตัน</div><table class="dtable"><thead><tr><th>เดือน</th><th>ปริมาณผลผลิต (ตัน)</th><th>รายได้จากการขาย</th><th>กำไรขั้นต้น</th><th>กำไร (ขาดทุน) สุทธิ</th></tr></thead><tbody>'; d.labels.forEach((l,i)=>{h+=`<tr><td>${l}</td><td>${fmt(d.Weight[i],1)}</td><td>${fmt(d.Sales[i],2)}</td><td style="color:${d.Gross[i]<0?'#dc2626':'#0f172a'}">${fmt(d.Gross[i],2)}</td><td style="color:${d.Net[i]<0?'#dc2626':'#0f172a'}">${fmt(d.Net[i],2)}</td></tr>`;}); const sumArr=(arr)=>(arr||[]).reduce((s,x)=>s+(Number(x)||0),0); const tW=sumArr(d.Weight),tS=sumArr(d.Sales),tG=sumArr(d.Gross),tN=sumArr(d.Net); h+=`<tr style="font-weight:700;border-top:2px solid #0d9488"><td>รวมทั้งปี</td><td>${fmt(tW,1)}</td><td>${fmt(tS,2)}</td><td style="color:${tG<0?'#dc2626':'#0f172a'}">${fmt(tG,2)}</td><td style="color:${tN<0?'#dc2626':'#0f172a'}">${fmt(tN,2)}</td></tr>`; h+='</tbody></table>'; openModal('ตัวเลขรายเดือน (ล้านบาท)',h); };
 
 /* =================== ORDER HARVEST =================== */
